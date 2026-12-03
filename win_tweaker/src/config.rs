@@ -130,6 +130,46 @@ impl TweaksConfig {
             ..Self::gaming_9800x3d()
         }
     }
+
+    pub fn get_toggle(&self, id: &str) -> Option<bool> {
+        match id {
+            "enforce_balanced_power_plan" => self.enforce_balanced_power_plan,
+            "hardware_accelerated_gpu_scheduling" => self.hardware_accelerated_gpu_scheduling,
+            "disable_vbs_memory_integrity" => self.disable_vbs_memory_integrity,
+            "enable_game_mode" => self.enable_game_mode,
+            "windowed_game_optimizations" => self.windowed_game_optimizations,
+            "disable_game_dvr" => self.disable_game_dvr,
+            "disable_mpo" => self.disable_mpo,
+            "disable_pcie_aspm" => self.disable_pcie_aspm,
+            "disable_usb_selective_suspend" => self.disable_usb_selective_suspend,
+            "disable_power_throttling" => self.disable_power_throttling,
+            "enable_global_timer_resolution" => self.enable_global_timer_resolution,
+            "disable_mouse_acceleration" => self.disable_mouse_acceleration,
+            "disable_delivery_optimization_p2p" => self.disable_delivery_optimization_p2p,
+            "zero_menu_show_delay" => self.zero_menu_show_delay,
+            _ => None,
+        }
+    }
+
+    pub fn set_toggle(&mut self, id: &str, val: Option<bool>) {
+        match id {
+            "enforce_balanced_power_plan" => self.enforce_balanced_power_plan = val,
+            "hardware_accelerated_gpu_scheduling" => self.hardware_accelerated_gpu_scheduling = val,
+            "disable_vbs_memory_integrity" => self.disable_vbs_memory_integrity = val,
+            "enable_game_mode" => self.enable_game_mode = val,
+            "windowed_game_optimizations" => self.windowed_game_optimizations = val,
+            "disable_game_dvr" => self.disable_game_dvr = val,
+            "disable_mpo" => self.disable_mpo = val,
+            "disable_pcie_aspm" => self.disable_pcie_aspm = val,
+            "disable_usb_selective_suspend" => self.disable_usb_selective_suspend = val,
+            "disable_power_throttling" => self.disable_power_throttling = val,
+            "enable_global_timer_resolution" => self.enable_global_timer_resolution = val,
+            "disable_mouse_acceleration" => self.disable_mouse_acceleration = val,
+            "disable_delivery_optimization_p2p" => self.disable_delivery_optimization_p2p = val,
+            "zero_menu_show_delay" => self.zero_menu_show_delay = val,
+            _ => {}
+        }
+    }
 }
 
 /// System-wide SFNT font replacement configuration.

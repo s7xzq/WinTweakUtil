@@ -1,3 +1,5 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use std::env;
 use std::fs;
 use std::path::Path;
@@ -6,25 +8,19 @@ use win_tweaker::config::{
     Config, DEFAULT_CONFIG_PATH, get_active_profile, list_profiles, profile_path,
     resolve_config_path, set_active_profile, validate_profile_name,
 };
-use win_tweaker::{browsers, fonts, tweaks};
+use win_tweaker::{browsers, fonts, gui, tweaks};
 
 fn print_usage() {
     println!(
-        r#"win_tweaker — Zero-overhead declarative Windows 11 tweaker & SFNT font utility
+        r#"win_tweaker — Zero-overhead Windows 11 tweaker & SFNT font utility (GUI + CLI)
 
 USAGE:
+  win_tweaker                                          (launches native GUI)
   win_tweaker init [--profile <name>] [--preset <name>] [--config <path>]
   win_tweaker status [--profile <name>] [--config <path>]
   win_tweaker apply [--profile <name>] [--config <path>] [--dry-run]
   win_tweaker restore [--all | --tweaks | --fonts | --browsers]
   win_tweaker profile <list | create | show | use | delete> ...
-
-PROFILE COMMANDS:
-  win_tweaker profile list
-  win_tweaker profile create <name> [--from <preset_or_profile>]
-  win_tweaker profile show <name>
-  win_tweaker profile use <name>
-  win_tweaker profile delete <name>
 
 BUILT-IN PRESETS:
   9800x3d-gaming   (default) All 14 proven tweaks for Ryzen 7 9800X3D + RTX 4080 Super
@@ -123,16 +119,12 @@ fn cmd_apply(args: &[String]) -> Result<(), String> {
         if dry_run { " [DRY RUN]" } else { "" }
     );
 
-    // 1. Reconcile system tweaks (captures pristine pre-change snapshot on first run)
     let (changed_tweaks, needs_reboot) = tweaks::apply_all(&cfg.tweaks, dry_run)?;
     if changed_tweaks == 0 {
         println!("  [tweaks] All managed tweaks already match desired state.");
     }
 
-    // 2. Patch & install system-wide fonts if enabled
     let patched_fonts = fonts::apply_fonts(&cfg.fonts, dry_run)?;
-
-    // 3. Apply browser overrides if enabled
     browsers::apply_browsers(&cfg.browsers, dry_run)?;
 
     println!(
@@ -274,12 +266,13 @@ fn cmd_profile(args: &[String]) -> Result<(), String> {
 fn run() -> Result<(), String> {
     let args: Vec<String> = env::args().skip(1).collect();
     let Some(cmd) = args.first().map(|s| s.as_str()) else {
-        print_usage();
-        return Ok(());
+        // Double-clicking the exe (no CLI args) launches the native GUI directly.
+        return gui::run_gui();
     };
     let rest = &args[1..];
 
     match cmd {
+        "gui" => gui::run_gui(),
         "init" => cmd_init(rest),
         "status" => cmd_status(rest),
         "apply" => cmd_apply(rest),
