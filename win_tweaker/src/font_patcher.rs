@@ -411,21 +411,25 @@ fn serialize_name_table(table: &ParsedNameTable) -> Result<Vec<u8>, String> {
         return Err("'name' table stringOffset exceeds u16::MAX.".to_string());
     }
 
-    let mut string_storage: Vec<u8> = Vec::new();
-    let mut interned: BTreeMap<&[u8], u16> = BTreeMap::new();
-
-    let mut intern = |bytes: &[u8]| -> Result<(u16, u16), String> {
+    fn intern<'a>(
+        storage: &mut Vec<u8>,
+        interned: &mut BTreeMap<&'a [u8], u16>,
+        bytes: &'a [u8],
+    ) -> Result<(u16, u16), String> {
         let len = u16::try_from(bytes.len())
             .map_err(|_| "'name' string exceeds 65535 bytes.".to_string())?;
         if let Some(&existing_off) = interned.get(bytes) {
             return Ok((len, existing_off));
         }
-        let off = u16::try_from(string_storage.len())
+        let off = u16::try_from(storage.len())
             .map_err(|_| "'name' string storage exceeds 65535 bytes.".to_string())?;
-        string_storage.extend_from_slice(bytes);
+        storage.extend_from_slice(bytes);
         interned.insert(bytes, off);
         Ok((len, off))
-    };
+    }
+
+    let mut string_storage: Vec<u8> = Vec::new();
+    let mut interned: BTreeMap<&[u8], u16> = BTreeMap::new();
 
     let mut out = Vec::with_capacity(string_offset + 512);
     out.extend_from_slice(&table.format.to_be_bytes());
@@ -433,7 +437,7 @@ fn serialize_name_table(table: &ParsedNameTable) -> Result<Vec<u8>, String> {
     out.extend_from_slice(&(string_offset as u16).to_be_bytes());
 
     for (key, payload) in &table.records {
-        let (len, rel_off) = intern(payload)?;
+        let (len, rel_off) = intern(&mut string_storage, &mut interned, payload.as_slice())?;
         out.extend_from_slice(&key.platform_id.to_be_bytes());
         out.extend_from_slice(&key.encoding_id.to_be_bytes());
         out.extend_from_slice(&key.language_id.to_be_bytes());
@@ -447,7 +451,7 @@ fn serialize_name_table(table: &ParsedNameTable) -> Result<Vec<u8>, String> {
             .map_err(|_| "Too many LangTagRecords (> 65535).".to_string())?;
         out.extend_from_slice(&lt_count.to_be_bytes());
         for tag_bytes in &table.lang_tags {
-            let (len, rel_off) = intern(tag_bytes)?;
+            let (len, rel_off) = intern(&mut string_storage, &mut interned, tag_bytes.as_slice())?;
             out.extend_from_slice(&len.to_be_bytes());
             out.extend_from_slice(&rel_off.to_be_bytes());
         }
