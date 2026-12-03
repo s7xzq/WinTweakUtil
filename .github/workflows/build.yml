@@ -19,6 +19,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Locate Cargo.toml (root or subfolder)
+        id: locate
+        shell: pwsh
+        run: |
+          if (Test-Path "Cargo.toml") {
+            $dir = "."
+          } else {
+            $found = Get-ChildItem -Filter "Cargo.toml" -Recurse -Depth 2 | Select-Object -First 1
+            if (-not $found) {
+              Write-Error "Cargo.toml was not found anywhere in the repository. Upload the win_tweaker files (Cargo.toml, build.rs, src/) to this repo and re-run."
+              exit 1
+            }
+            $dir = Resolve-Path -Relative $found.DirectoryName
+          }
+          Write-Host "Using Cargo project directory: $dir"
+          "dir=$dir" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
       - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -26,14 +43,19 @@ jobs:
 
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ steps.locate.outputs.dir }}
 
       - name: Run unit tests
+        working-directory: ${{ steps.locate.outputs.dir }}
         run: cargo test --verbose
 
       - name: Build release binary (MSVC + embedded UAC manifest)
+        working-directory: ${{ steps.locate.outputs.dir }}
         run: cargo build --release --target x86_64-pc-windows-msvc
 
       - name: Generate SHA-256 checksum
+        working-directory: ${{ steps.locate.outputs.dir }}
         shell: pwsh
         run: |
           $exe = "target/x86_64-pc-windows-msvc/release/win_tweaker.exe"
@@ -46,8 +68,8 @@ jobs:
         with:
           name: win_tweaker-windows-x64
           path: |
-            target/x86_64-pc-windows-msvc/release/win_tweaker.exe
-            target/x86_64-pc-windows-msvc/release/win_tweaker.exe.sha256
+            ${{ steps.locate.outputs.dir }}/target/x86_64-pc-windows-msvc/release/win_tweaker.exe
+            ${{ steps.locate.outputs.dir }}/target/x86_64-pc-windows-msvc/release/win_tweaker.exe.sha256
           if-no-files-found: error
 
       - name: Publish GitHub Release (on version tag)
@@ -55,6 +77,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            target/x86_64-pc-windows-msvc/release/win_tweaker.exe
-            target/x86_64-pc-windows-msvc/release/win_tweaker.exe.sha256
+            ${{ steps.locate.outputs.dir }}/target/x86_64-pc-windows-msvc/release/win_tweaker.exe
+            ${{ steps.locate.outputs.dir }}/target/x86_64-pc-windows-msvc/release/win_tweaker.exe.sha256
           generate_release_notes: true
