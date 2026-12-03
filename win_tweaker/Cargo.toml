@@ -1,0 +1,25 @@
+[package]
+name = "win_tweaker"
+version = "0.2.0"
+edition = "2021"
+description = "Zero-overhead, data-driven Windows 11 personal tweaking and zero-copy SFNT font utility"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.52"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
